@@ -317,17 +317,9 @@ public func rk_screen_recorder_start_recording(
 ) -> Int32 {
     let recorder = rk_borrow(ptr, as: RPScreenRecorder.self)
     let abandonment = RKAbandonedStart()
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.startRecording { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.startRecording { finish(rkVoidResult($0)) }
         },
         onAbandon: { abandonment.generation = rkMarkAbandonedStart() },
         onLateOutcome: { outcome in
@@ -349,7 +341,6 @@ public func rk_screen_recorder_start_recording(
                 }
             }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -420,19 +411,10 @@ public func rk_screen_recorder_stop_recording_with_output_url(
         return rkStatus(for: error)
     }
 
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.stopRecording(withOutput: outputURL) { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.stopRecording(withOutput: outputURL) { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -462,24 +444,15 @@ public func rk_screen_recorder_start_clip_buffering(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let recorder = rk_borrow(ptr, as: RPScreenRecorder.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.startClipBuffering { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.startClipBuffering { finish(rkVoidResult($0)) }
         },
         onLateOutcome: { outcome in
             if case .success = outcome {
                 recorder.stopClipBuffering { _ in }
             }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -490,19 +463,10 @@ public func rk_screen_recorder_stop_clip_buffering(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let recorder = rk_borrow(ptr, as: RPScreenRecorder.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.stopClipBuffering { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.stopClipBuffering { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -522,19 +486,10 @@ public func rk_screen_recorder_export_clip_to_output_url(
         rkPopulateError(outError, with: error)
         return rkStatus(for: error)
     }
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.exportClip(to: outputURL, duration: durationSeconds) { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.exportClip(to: outputURL, duration: durationSeconds) { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }

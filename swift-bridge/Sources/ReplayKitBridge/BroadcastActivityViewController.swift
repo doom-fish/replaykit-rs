@@ -62,7 +62,7 @@ public func rk_broadcast_activity_controller_show(
     let window: NSWindow? = windowPtr.map { rk_borrow($0, as: NSWindow.self) }
     let preferredExtensionIdentifier = preferredExtension.map { String(cString: $0) }
 
-    Task { @MainActor in
+    DispatchQueue.main.async {
         RPBroadcastActivityController.showBroadcastPicker(
             at: point,
             from: window,

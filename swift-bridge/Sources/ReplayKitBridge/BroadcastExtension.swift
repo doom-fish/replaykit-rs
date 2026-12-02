@@ -61,22 +61,16 @@ public func rk_broadcast_extension_context_load_application_info_json(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let context = rk_borrow(ptr, as: NSExtensionContext.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
-                context.loadBroadcastingApplicationInfo { bundleIdentifier, displayName, appIcon in
-                    let payload = RKBroadcastingApplicationInfoPayload(
-                        bundleIdentifier: bundleIdentifier,
-                        displayName: displayName,
-                        hasAppIcon: appIcon != nil,
-                        appIconClassName: appIcon.map { NSStringFromClass(type(of: $0)) }
-                    )
-                    do {
-                        continuation.resume(returning: try rkEncodeJSON(payload))
-                    } catch {
-                        continuation.resume(throwing: error)
-                    }
-                }
+    return rkBlockOnCompletion(
+        start: { finish in
+            context.loadBroadcastingApplicationInfo { bundleIdentifier, displayName, appIcon in
+                let payload = RKBroadcastingApplicationInfoPayload(
+                    bundleIdentifier: bundleIdentifier,
+                    displayName: displayName,
+                    hasAppIcon: appIcon != nil,
+                    appIconClassName: appIcon.map { NSStringFromClass(type(of: $0)) }
+                )
+                finish(Result { try rkEncodeJSON(payload) })
             }
         },
         onSuccess: { outJSON?.pointee = rkCString($0) },

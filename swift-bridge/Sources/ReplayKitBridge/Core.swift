@@ -276,8 +276,6 @@ func rkDictionaryFromJSON(
     return result
 }
 
-// MARK: - Semaphore / Task helpers
-
 private final class RKBlockingCall<T>: @unchecked Sendable {
     private let lock = NSLock()
     private let semaphore = DispatchSemaphore(value: 0)
@@ -321,25 +319,31 @@ private final class RKBlockingCall<T>: @unchecked Sendable {
     }
 }
 
-func rkBlockOnAsync<T>(
+func rkVoidResult(_ error: Error?) -> Result<Void, Error> {
+    error.map { .failure($0) } ?? .success(())
+}
+
+func rkBlockOnCompletion<T>(
     timeoutSeconds: Int = 30,
-    work: @escaping () async throws -> T,
+    start: @escaping (@escaping (Result<T, Error>) -> Void) -> Void,
     onAbandon: (() -> Void)? = nil,
     onLateOutcome: ((Result<T, Error>) -> Void)? = nil,
-    onSuccess: (T) -> Void,
+    onSuccess: (T) -> Void = { _ in },
     onError: (Error) -> Void
 ) -> Int32 {
     let call = RKBlockingCall<T>(onAbandon: onAbandon, onLateOutcome: onLateOutcome)
-    let task = Task {
-        do {
-            call.finish(.success(try await work()))
-        } catch {
-            call.finish(.failure(error))
+    let queue = DispatchQueue.global()
+    queue.async {
+        start { result in
+            queue.async {
+                withExtendedLifetime(start) {
+                    call.finish(result)
+                }
+            }
         }
     }
 
     guard let outcome = call.wait(timeoutSeconds: timeoutSeconds) else {
-        task.cancel()
         onError(RKBridgeError.timedOut("ReplayKit operation timed out after \(timeoutSeconds) seconds"))
         return RK_TIMED_OUT
     }

@@ -71,36 +71,30 @@ public func rk_screen_recorder_start_capture(
         contextRetain: contextRetain,
         contextRelease: contextRelease
     )
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.startCapture { sampleBuffer, bufferType, error in
-                    // Capture `contextHolder` strongly so the Rust CallbackContext
-                    // outlives every sample callback dispatched on the capture
-                    // queue; it is released when ReplayKit frees this closure.
-                    withExtendedLifetime(contextHolder) {
-                        if let error {
-                            callback(refcon, RKSampleBufferErrorEvent, 0, nil, false, 0, rkOwnedErrorCString(error))
-                            return
-                        }
-                        let orientation = rkSampleBufferOrientation(sampleBuffer)
-                        callback(
-                            refcon,
-                            RKSampleBufferEvent,
-                            Int32(clamping: bufferType.rawValue),
-                            Unmanaged.passRetained(sampleBuffer).toOpaque(),
-                            orientation != nil,
-                            orientation ?? 0,
-                            nil
-                        )
-                    }
-                } completionHandler: { error in
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.startCapture { sampleBuffer, bufferType, error in
+                // Capture `contextHolder` strongly so the Rust CallbackContext
+                // outlives every sample callback dispatched on the capture
+                // queue; it is released when ReplayKit frees this closure.
+                withExtendedLifetime(contextHolder) {
                     if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
+                        callback(refcon, RKSampleBufferErrorEvent, 0, nil, false, 0, rkOwnedErrorCString(error))
+                        return
                     }
+                    let orientation = rkSampleBufferOrientation(sampleBuffer)
+                    callback(
+                        refcon,
+                        RKSampleBufferEvent,
+                        Int32(clamping: bufferType.rawValue),
+                        Unmanaged.passRetained(sampleBuffer).toOpaque(),
+                        orientation != nil,
+                        orientation ?? 0,
+                        nil
+                    )
                 }
+            } completionHandler: { error in
+                finish(rkVoidResult(error))
             }
         },
         onLateOutcome: { outcome in
@@ -108,7 +102,6 @@ public func rk_screen_recorder_start_capture(
                 recorder.stopCapture { _ in }
             }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -119,19 +112,10 @@ public func rk_screen_recorder_stop_capture(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let recorder = rk_borrow(ptr, as: RPScreenRecorder.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                recorder.stopCapture { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            recorder.stopCapture { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }

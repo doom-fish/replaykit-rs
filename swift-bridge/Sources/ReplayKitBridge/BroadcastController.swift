@@ -104,19 +104,10 @@ public func rk_broadcast_controller_start(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let controller = rk_borrow(ptr, as: RPBroadcastController.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                controller.startBroadcast { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            controller.startBroadcast { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }
@@ -127,19 +118,10 @@ public func rk_broadcast_controller_finish(
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
     let controller = rk_borrow(ptr, as: RPBroadcastController.self)
-    return rkBlockOnAsync(
-        work: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                controller.finishBroadcast { error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume()
-                    }
-                }
-            }
+    return rkBlockOnCompletion(
+        start: { finish in
+            controller.finishBroadcast { finish(rkVoidResult($0)) }
         },
-        onSuccess: { _ in },
         onError: { rkPopulateError(outError, with: $0) }
     )
 }

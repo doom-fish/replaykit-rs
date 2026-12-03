@@ -3,6 +3,7 @@ use crate::ffi;
 use crate::private::take_string;
 
 /// Explicit macOS wrapper for the iOS-only `RPSystemBroadcastPickerView`.
+#[allow(clippy::empty_enums)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemBroadcastPickerView {}
 

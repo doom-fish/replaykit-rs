@@ -81,6 +81,7 @@ unsafe extern "C" fn show_trampoline(
 }
 
 /// Explicit macOS wrapper for the iOS-only `RPBroadcastActivityViewController` area.
+#[allow(clippy::empty_enums)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BroadcastActivityViewController {}
 

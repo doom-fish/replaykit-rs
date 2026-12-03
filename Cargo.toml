@@ -9,7 +9,7 @@ description = "Safe Rust bindings for Apple's ReplayKit framework — screen rec
 authors = ["Per Johansson <per@doom.fish>"]
 keywords = ["replaykit", "screen-recording", "broadcast", "macos", "apple"]
 categories = ["api-bindings", "os::macos-apis"]
-rust-version = "1.82"
+rust-version = "1.83"
 readme = "README.md"
 build = "build.rs"
 include = [
@@ -40,8 +40,8 @@ crate-type = ["lib"]
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-doom-fish-utils = { path = "../doom-fish-utils", version = ">=0.4.1, <0.5" }
-apple-cf = { path = "../apple-cf-rs", version = ">=0.11, <0.12", default-features = false, features = ["cm"] }
+doom-fish-utils = { path = "../doom-fish-utils", version = "0.5.0" }
+apple-cf = { path = "../apple-cf-rs", version = "0.12.0", default-features = false, features = ["cm"] }
 
 [dev-dependencies]
 pollster = "0.3"

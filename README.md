@@ -9,7 +9,7 @@ Safe Rust bindings for Apple's **`ReplayKit`** framework on macOS.
 
 ```toml
 [dependencies]
-replaykit-rs = "0.5"
+replaykit-rs = "0.6"
 ```
 
 The library crate is named `replaykit`.

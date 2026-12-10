@@ -3,7 +3,7 @@ import Foundation
 import ObjectiveC
 import ReplayKit
 
-private var rkBroadcastActivityDelegateAssociationKey: UInt8 = 0
+private nonisolated(unsafe) var rkBroadcastActivityDelegateAssociationKey: UInt8 = 0
 
 final class RKBroadcastActivityDelegateHolder: NSObject, RPBroadcastActivityControllerDelegate {
     typealias Callback = @convention(c) (

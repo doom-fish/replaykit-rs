@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
 ### Changed
 
 - Require apple-cf 0.12 and doom-fish-utils 0.5.
+
+### Fixed
+
+- Synchronize `stopRecording` callback outputs with an `NSLock`-guarded box, mark `RKScreenRecorderDelegateMux` `@unchecked Sendable`, and annotate lock-protected globals and keys with `nonisolated(unsafe)`.
 
 ## [0.5.2] - 2026-12-02
 

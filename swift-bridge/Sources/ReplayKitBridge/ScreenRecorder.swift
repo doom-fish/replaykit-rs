@@ -103,7 +103,7 @@ private final class RKRecorderObserver {
     }
 }
 
-private final class RKScreenRecorderDelegateMux: NSObject, RPScreenRecorderDelegate {
+private final class RKScreenRecorderDelegateMux: NSObject, RPScreenRecorderDelegate, @unchecked Sendable {
     static let shared = RKScreenRecorderDelegateMux()
 
     private let lock = NSLock()
@@ -284,8 +284,8 @@ private final class RKAbandonedStart {
 }
 
 private let rkAbandonedStartLock = NSLock()
-private var rkAbandonedStartGeneration: UInt64 = 0
-private var rkPendingAbandonedStart: UInt64?
+private nonisolated(unsafe) var rkAbandonedStartGeneration: UInt64 = 0
+private nonisolated(unsafe) var rkPendingAbandonedStart: UInt64?
 
 private func rkMarkAbandonedStart() -> UInt64 {
     rkAbandonedStartLock.lock()
@@ -351,14 +351,20 @@ public func rk_screen_recorder_stop_recording_with_preview(
     _ outPreviewController: UnsafeMutablePointer<UnsafeMutableRawPointer?>?,
     _ outError: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> Int32 {
+    final class StopOutcome: @unchecked Sendable {
+        let lock = NSLock()
+        var previewController: RPPreviewViewController?
+        var operationError: Error?
+    }
     let recorder = rk_borrow(ptr, as: RPScreenRecorder.self)
     let semaphore = DispatchSemaphore(value: 0)
-    var previewController: RPPreviewViewController?
-    var operationError: Error?
+    let outcome = StopOutcome()
 
     recorder.stopRecording { preview, error in
-        previewController = preview
-        operationError = error
+        outcome.lock.lock()
+        outcome.previewController = preview
+        outcome.operationError = error
+        outcome.lock.unlock()
         semaphore.signal()
     }
 
@@ -369,6 +375,10 @@ public func rk_screen_recorder_stop_recording_with_preview(
         )
     }
 
+    outcome.lock.lock()
+    let previewController = outcome.previewController
+    let operationError = outcome.operationError
+    outcome.lock.unlock()
     if let previewController {
         outPreviewController?.pointee = rk_retain(previewController)
     } else {
